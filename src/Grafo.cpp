@@ -23,7 +23,7 @@ bool Grafo::adicionarAresta(int u, int v) {
 
 void Grafo::ordenarListas() {
     m_ = 0;
-    for (auto& lista : adj_) {
+    for (std::vector<int>& lista : adj_) {
         std::sort(lista.begin(), lista.end());
         lista.erase(std::unique(lista.begin(), lista.end()), lista.end());
         m_ += static_cast<int>(lista.size());
@@ -33,7 +33,7 @@ void Grafo::ordenarListas() {
 
 bool Grafo::existeAresta(int u, int v) const {
     if (u < 0 || v < 0 || u >= n_ || v >= n_) return false;
-    const auto& lista = adj_[u];
+    const std::vector<int>& lista = adj_[u];
     return std::binary_search(lista.begin(), lista.end(), v);
 }
 
@@ -96,14 +96,14 @@ Grafo Grafo::lerArquivo(const std::string& caminho) {
         char c0 = static_cast<char>(std::toupper(static_cast<unsigned char>(t[0])));
 
         if (n < 0 && c0 == 'V' && t.find(':') != std::string::npos) {
-            auto nums = inteirosDaLinha(t);
+            std::vector<long long> nums = inteirosDaLinha(t);
             if (!nums.empty()) n = nums[0];
         } else if (mDeclarado < 0 && c0 == 'E' && t.find(':') != std::string::npos) {
-            auto nums = inteirosDaLinha(t);
+            std::vector<long long> nums = inteirosDaLinha(t);
             if (!nums.empty()) mDeclarado = nums[0];
         } else if (c0 == 'E' && (t.size() > 1 && std::isdigit(static_cast<unsigned char>(t[1])))) {
             ++linhasAresta;
-            auto nums = inteirosDaLinha(t);
+            std::vector<long long> nums = inteirosDaLinha(t);
             if (nums.size() >= 3) {
                 arestas.emplace_back(nums[nums.size() - 2], nums.back());
             } else if (nums.size() == 2) {
@@ -115,7 +115,7 @@ Grafo Grafo::lerArquivo(const std::string& caminho) {
                 }
             }
         } else if (std::isdigit(static_cast<unsigned char>(t[0]))) {
-            auto nums = inteirosDaLinha(t);
+            std::vector<long long> nums = inteirosDaLinha(t);
             if (n < 0 && nums.size() >= 2) {
                 n = nums[0];
                 mDeclarado = nums[1];
@@ -128,7 +128,7 @@ Grafo Grafo::lerArquivo(const std::string& caminho) {
     if (n <= 0) throw std::runtime_error("numero de vertices nao encontrado em " + caminho);
 
     Grafo g(static_cast<int>(n));
-    for (auto& e : arestas) {
+    for (std::pair<long long, long long>& e : arestas) {
         g.adicionarAresta(static_cast<int>(e.first - 1), static_cast<int>(e.second - 1));
     }
     g.ordenarListas();

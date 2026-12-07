@@ -46,7 +46,7 @@ ResultadoVerificacao verificarSolucao(const Grafo& g,
     ConjuntosDisjuntos cd(n);
     std::vector<int> grauNaArvore(n, 0);
 
-    for (const auto& e : arestas) {
+    for (const std::pair<int, int>& e : arestas) {
         int u = e.first, v = e.second;
 
         if (u < 0 || v < 0 || u >= n || v >= n) {
@@ -57,7 +57,7 @@ ResultadoVerificacao verificarSolucao(const Grafo& g,
             r.mensagem = "aresta e um laco (" + std::to_string(u + 1) + ")";
             return r;
         }
-        auto chave = std::make_pair(std::min(u, v), std::max(u, v));
+        std::pair<int, int> chave = std::make_pair(std::min(u, v), std::max(u, v));
         if (!vistas.insert(chave).second) {
             r.mensagem =
                 "aresta repetida {" + std::to_string(u + 1) + "," + std::to_string(v + 1) + "}";
