@@ -1,0 +1,350 @@
+\documentclass[12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{geometry}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\usepackage{subcaption}
+\usepackage{tikz,tikz-3dplot}
+\usepackage[linesnumbered,ruled,vlined]{algorithm2e}
+
+\geometry{a4paper, margin=2.5cm}
+\setlength { \parskip }{0.3\baselineskip }
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=black
+}
+
+\SetAlgorithmName{Algoritmo}{algoritmo}{Lista de Algoritmos}
+\SetKwFor{While}{enquanto}{faça}{fim}
+\SetKwFor{For}{para}{faça}{fim}
+\SetKwFor{ForEach}{para cada}{faça}{fim}
+\SetKwIF{If}{ElseIf}{Else}{se}{então}{senão se}{senão}{fim}
+\SetKw{KwTo}{até}
+\SetKwInOut{Entrada}{Entrada}
+\SetKwInOut{Saida}{Saída}
+\SetKw{Retorne}{retorne}
+
+\tikzset{
+  vert/.style={circle, draw, thick, minimum size=6.5mm, inner sep=0pt, font=\small},
+  folha/.style={vert, fill=green!25},
+  interno/.style={vert, fill=orange!35},
+  aresta/.style={thin, gray},
+  arv/.style={very thick, black}
+}
+
+\newcommand{\grafoPdois}[8]{%
+  \node[#1] (v1) at (0,2) {1};
+  \node[#2] (v2) at (2,2) {2};
+  \node[#3] (v3) at (0,0) {3};
+  \node[#4] (v4) at (2,0) {4};
+  \node[#5] (v5) at (3.9,1.6) {5};
+  \node[#6] (v6) at (3.9,0.4) {6};
+  \node[#7] (v7) at (-1.8,0) {7};
+  \foreach \a/\b in {1/2,1/3,2/4,2/5,2/6,3/4,3/7,4/5,4/6}
+    \draw[aresta] (v\a) -- (v\b);
+  \foreach \a/\b in {#8}
+    \draw[arv] (v\a) -- (v\b);
+}
+
+%=======================================================
+%  NOME DO PROBLEMA E EQUIPE
+%=======================================================
+\title{Universidade Federal de Juiz de Fora \\
+        DCC059 - Teoria dos Grafos \\
+        \vspace{6.0cm}
+        {\Huge\textbf{Árvore Geradora com \\
+                      Máximo de Folhas}}\\
+        \vspace{6.0cm}
+}
+\author{
+    Nome do Aluno 1 - Matrícula: \\
+    Nome do Aluno 2 - Matrícula: \\
+    Nome do Aluno 3 - Matrícula: \\
+    Nome do Aluno 4 - Matrícula: \\
+}
+\date{Dezembro de 2026}
+
+%=======================================================
+\begin{document}
+
+\maketitle
+\newpage
+
+\tableofcontents
+\newpage
+
+%=======================================================
+%                 I N T R O D U Ç Ã O
+%=======================================================
+\section{Introdução}
+
+O presente relatório tem como objetivo descrever o desenvolvimento e a avaliação de algoritmos heurísticos para o problema da Árvore Geradora com Máximo de Folhas (\textit{Maximum Leaf Spanning Tree}, MLST): dado um grafo conexo, encontrar uma árvore geradora com o maior número possível de vértices de grau 1. Uma aplicação típica é o projeto de redes de sensores para a detecção de incêndios florestais, em que os vértices internos da árvore formam a espinha dorsal da rede \cite{hosseinmardi2023}.
+
+Diferentemente da árvore geradora mínima, resolvida em tempo polinomial pelos algoritmos de Prim e Kruskal, o MLST é NP-difícil \cite{garey1979}. Por isso, foram desenvolvidos três algoritmos construtivos: um algoritmo guloso, um guloso randomizado e um guloso randomizado reativo, que foram avaliados sobre as 96 instâncias do \textit{benchmark} de Hosseinmardi e Farvaresh \cite{mendeley2021}, e os resultados foram comparados com os apresentados em \cite{hosseinmardi2023}.
+
+O restante do trabalho está assim estruturado: na Seção \ref{secProblema} o problema é descrito formalmente através de um modelo em grafos; a Seção \ref{secAlgoritmos} descreve as abordagens propostas para o problema, enquanto a Seção \ref{secResultados} apresenta os experimentos computacionais, onde se descreve o design dos experimentos, o conjunto de instâncias (\textit{benchmarks}), os testes de verificação da implementação e a análise comparativa dos resultados dos algoritmos desenvolvidos; a Seção \ref{secIA} descreve o uso de ferramentas de inteligência artificial; por fim, a Seção \ref{secConclusoes} traz as conclusões do trabalho e propostas de trabalhos futuros.
+
+%=======================================================
+%     D E S C R I Ç Ã O     D O    P R O B L E M A
+%=======================================================
+\section{Descrição do Problema}
+\label{secProblema}
+
+Dado um grafo \( G = (V, E) \) conexo, não direcionado e não ponderado, conforme descrito em \cite{hosseinmardi2023}, uma solução viável é uma árvore geradora \( T = (V, E_T) \) de \( G \), isto é, um subgrafo com \( E_T \subseteq E \) que é conexo, acíclico e contém todos os vértices de \( G \) (e, portanto, \( |E_T| = |V| - 1 \)). Seja \( \delta_T(v) \) o grau do vértice \( v \) em \( T \). O problema consiste em encontrar uma árvore geradora \( T \) que
+\begin{eqnarray}
+\max ~ f(T) = \left|\{\, v \in V : \delta_T(v) = 1 \,\}\right| & & \label{func_obj}
+\end{eqnarray}
+
+A função objetivo (\ref{func_obj}) conta o número de folhas da árvore $T$. Os vértices internos de uma árvore geradora formam um conjunto $D$ conexo que domina o grafo, pois toda folha é vizinha de um vértice interno; reciprocamente, todo conjunto dominante conexo $D$ dá origem a uma árvore com pelo menos $|V| - |D|$ folhas. Assim, maximizar o número de folhas equivale a encontrar o menor conjunto dominante conexo \cite{guha1998}, equivalência usada para obter o ótimo das instâncias pequenas (Seção \ref{subSecVerificacao}).
+
+A Figura \ref{fig:p2} ilustra o problema na instância P2, construída pelo grupo: em (b), uma árvore com 4 folhas e três vértices internos; em (c), a árvore ótima, com 5 folhas, em que apenas os vértices 3 e 4 são internos.
+
+\begin{figure}[ht!]
+  \centering
+  \begin{subfigure}{0.31\textwidth}
+    \centering
+    \resizebox{\textwidth}{!}{
+    \begin{tikzpicture}
+      \grafoPdois{vert}{vert}{vert}{vert}{vert}{vert}{vert}{}
+    \end{tikzpicture}}
+    \caption{Instância P2}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.31\textwidth}
+    \centering
+    \resizebox{\textwidth}{!}{
+    \begin{tikzpicture}
+      \grafoPdois{folha}{interno}{interno}{interno}{folha}{folha}{folha}{2/1,2/4,2/5,2/6,4/3,3/7}
+    \end{tikzpicture}}
+    \caption{Árvore do guloso: 4 folhas}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.31\textwidth}
+    \centering
+    \resizebox{\textwidth}{!}{
+    \begin{tikzpicture}
+      \grafoPdois{folha}{folha}{interno}{interno}{folha}{folha}{folha}{4/2,4/5,4/6,4/3,3/1,3/7}
+    \end{tikzpicture}}
+    \caption{Árvore ótima: 5 folhas}
+  \end{subfigure}
+  \caption{Instância P2 ($|V|=7$, $|E|=9$) e duas árvores geradoras (arestas em negrito). Folhas em verde e vértices internos em laranja.}
+  \label{fig:p2}
+\end{figure}
+
+%=======================================================
+%                 A L G O R I T M O S
+%=======================================================
+\section{Algoritmos Implementados}
+\label{secAlgoritmos}
+
+Os três algoritmos compartilham o mesmo mecanismo de construção. A árvore parte de uma raiz e cresce por \textbf{expansões}: expandir um vértice $u$ da árvore significa ligar a $u$, como filhos, todos os seus vizinhos que ainda não estão na árvore. Cada vértice é expandido no máximo uma vez; ao final, os vértices expandidos são internos e os demais são folhas, de modo que maximizar as folhas equivale a cobrir $V$ com o menor número de expansões. O \textbf{ganho} de um vértice é o número de vizinhos fora da árvore, $g(v) = |N(v) \setminus V_T|$, ou seja, quantos vértices entram na árvore se $v$ for expandido. Os \textbf{candidatos} são os vértices da árvore ainda não expandidos e com ganho positivo. Quando um vértice entra na árvore, o ganho de cada um de seus vizinhos diminui em uma unidade.
+
+\subsection{Algoritmo Guloso}
+\label{subSecAlgGuloso}
+
+No Algoritmo \ref{algGuloso}, a raiz é o vértice de maior grau (linha 1), cuja expansão cobre mais vértices de uma só vez. A cada iteração do laço (linhas 5 a 10), o vértice $u$ é expandido (linhas 6 e 7) e, se ainda houver vértices fora da árvore (linha 8), o próximo vértice a ser expandido é o candidato de maior ganho (linhas 9 e 10), com empates resolvidos pelo maior grau em $G$ e, depois, pelo menor índice. A árvore é sempre conexa e acíclica, pois cada vértice entra uma única vez, ligado a um vértice que já estava na árvore. Como a atualização dos ganhos custa $O(|E|)$ no total e a montagem dos candidatos custa $O(|V|)$ em cada uma das no máximo $|V|$ iterações, a complexidade é $O(|V|^2 + |E|)$.
+
+\begin{algorithm}[!htb]
+\caption{Algoritmo Guloso}
+\label{algGuloso}
+\Entrada{Grafo \( G = (V, E) \) conexo}
+\Saida{Árvore geradora $T = (V_T, E_T)$}
+$r \leftarrow$ vértice de maior grau em $G$\;
+$V_T \leftarrow \{r\}$; $E_T \leftarrow \emptyset$; $X \leftarrow \emptyset$ \tcp*{$X$: vértices já expandidos}
+$g(v) \leftarrow |N(v) \setminus V_T|$ para todo $v \in V$\;
+$u \leftarrow r$\;
+\While{verdadeiro}{
+    \lForEach{$w \in N(u) \setminus V_T$}{$V_T \leftarrow V_T \cup \{w\}$; $E_T \leftarrow E_T \cup \{(u,w)\}$; atualize $g$}
+    $X \leftarrow X \cup \{u\}$\;
+    \lIf{$V_T = V$}{\textbf{interrompa}}
+    $C \leftarrow \{ v \in V_T \setminus X : g(v) > 0 \}$\;
+    $u \leftarrow$ candidato de $C$ com maior $g(v)$; empate: maior $\delta_G(v)$, depois menor índice\;
+}
+\Retorne{$T = (V_T, E_T)$}
+\end{algorithm}
+
+A limitação do guloso é olhar apenas para o ganho imediato. Na instância P2 (Figura \ref{fig:p2}), o vértice 2 tem o maior grau e é escolhido como raiz, mas a melhor espinha dorsal é formada pelos vértices 3 e 4; depois de expandir o vértice 2, o algoritmo precisa expandir também os vértices 4 e 3 e termina com três vértices internos em vez de dois.
+
+\subsection{Algoritmo Guloso Randomizado}
+\label{subSecAlgRand}
+
+Para contornar essa miopia, o guloso randomizado, inspirado na fase construtiva do GRASP \cite{feo1995}, sorteia uniformemente o vértice a ser expandido em uma Lista Restrita de Candidatos (LRC) com os candidatos de ganho próximo ao maior ganho:
+\[
+\mathrm{LRC} = \{\, v \in C : g(v) \geq g_{\max} - \alpha\,(g_{\max} - g_{\min}) \,\},
+\]
+em que $g_{\max}$ e $g_{\min}$ são o maior e o menor ganho dos candidatos. Com $\alpha = 0$ a escolha é gulosa (com empates sorteados) e com $\alpha = 1$ é aleatória. A raiz também é sorteada de uma LRC, usando o grau em $G$ como chave. No Algoritmo \ref{algRand}, a função \textsc{Construir} (linhas 1 a 9) é o Algoritmo \ref{algGuloso} com as escolhas das linhas 1 e 10 trocadas por sorteios na LRC, e o laço principal (linhas 10 a 14) repete a construção $I$ vezes e guarda a árvore com mais folhas, com custo $O(I\,(|V|^2 + |E|))$. A limitação desta abordagem é que o melhor $\alpha$ varia de instância para instância: um valor pequeno explora pouco o espaço de soluções, e um valor grande gera muitas soluções ruins.
+
+\begin{algorithm}[!htb]
+\caption{Algoritmo Guloso Randomizado}
+\label{algRand}
+\SetKwFunction{Construir}{Construir}
+\SetKwProg{Fn}{Função}{:}{}
+\Fn{\Construir{$G, \alpha$}}{
+  $r \leftarrow$ sorteio uniforme na LRC de $V$, com chave $\delta_G(v)$\;
+  $V_T \leftarrow \{r\}$; $E_T \leftarrow \emptyset$; $X \leftarrow \emptyset$; $u \leftarrow r$\;
+  \While{verdadeiro}{
+    expanda $u$ (linhas 6 e 7 do Algoritmo \ref{algGuloso})\;
+    \lIf{$V_T = V$}{\textbf{interrompa}}
+    $C \leftarrow \{ v \in V_T \setminus X : g(v) > 0 \}$\;
+    $u \leftarrow$ sorteio uniforme na LRC de $C$, com chave $g(v)$ e parâmetro $\alpha$\;
+  }
+  \Retorne{$T = (V_T, E_T)$}
+}
+\Entrada{Grafo $G$, parâmetro $\alpha$, número de iterações $I$}
+\Saida{Melhor árvore geradora $T^*$}
+$T^* \leftarrow \emptyset$; $f(T^*) \leftarrow -\infty$\;
+\For{$it \leftarrow 1$ \KwTo $I$}{
+  $T \leftarrow$ \Construir{$G, \alpha$}\;
+  \lIf{$f(T) > f(T^*)$}{$T^* \leftarrow T$}
+}
+\Retorne{$T^*$}
+\end{algorithm}
+
+\subsection{Algoritmo Guloso Randomizado Reativo}
+\label{subSecAlgRandReact}
+
+O guloso randomizado reativo \cite{prais2000} dispensa a escolha prévia de $\alpha$: recebe um conjunto $A = \{\alpha_1, \ldots, \alpha_k\}$ e aprende, durante a execução, quais valores produzem as melhores soluções. Cada $\alpha_i$ é sorteado com probabilidade $p_i$, inicialmente $1/k$, e a cada bloco de $B$ iterações as probabilidades são atualizadas por
+\[
+q_i = \left( \overline{f}_i \,/\, f(T^*) \right)^{\delta}, \qquad p_i = q_i \Big/ \textstyle\sum_{j=1}^{k} q_j,
+\]
+em que $\overline{f}_i$ é a média de folhas das árvores construídas com $\alpha_i$, $f(T^*)$ é o número de folhas da melhor árvore encontrada e o expoente $\delta$ amplifica as diferenças (como o problema é de maximização, $\overline{f}_i / f(T^*) \le 1$). Um $\alpha_i$ ainda não sorteado recebe a média dos $q_j$ dos valores já usados. No Algoritmo \ref{algReativo}, $S_i$ e $c_i$ acumulam a soma das folhas e o número de construções feitas com $\alpha_i$; as linhas 3 a 6 atualizam as probabilidades no início de cada bloco e as linhas 7 a 10 sorteiam um $\alpha$, constroem uma árvore e atualizam as estatísticas e a melhor solução.
+
+\begin{algorithm}[!htb]
+\caption{Algoritmo Guloso Randomizado Reativo}
+\label{algReativo}
+\Entrada{Grafo $G$, valores $A = \{\alpha_1,\ldots,\alpha_k\}$, iterações $I$, tamanho do bloco $B$, expoente $\delta$}
+\Saida{Melhor árvore geradora $T^*$}
+$p_i \leftarrow 1/k$, $S_i \leftarrow 0$ e $c_i \leftarrow 0$ para $i = 1,\ldots,k$; $T^* \leftarrow \emptyset$\;
+\For{$it \leftarrow 0$ \KwTo $I-1$}{
+  \If{$it > 0$ \textbf{e} $it \bmod B = 0$}{
+    \lForEach{$i$ com $c_i > 0$}{$q_i \leftarrow \left( (S_i / c_i) / f(T^*) \right)^{\delta}$}
+    \lForEach{$i$ com $c_i = 0$}{$q_i \leftarrow$ média dos $q_j$ com $c_j > 0$}
+    $p_i \leftarrow q_i / \sum_j q_j$ para $i = 1,\ldots,k$\;
+  }
+  sorteie $i$ com probabilidade $p_i$\;
+  $T \leftarrow$ \textsc{Construir}($G, \alpha_i$) \tcp*{Algoritmo \ref{algRand}}
+  $S_i \leftarrow S_i + f(T)$; $c_i \leftarrow c_i + 1$\;
+  \lIf{$f(T) > f(T^*)$}{$T^* \leftarrow T$}
+}
+\Retorne{$T^*$}
+\end{algorithm}
+
+%=======================================================
+%                 E X P E R I M E N T O S
+%=======================================================
+\section{Experimentos computacionais}
+\label{secResultados}
+
+\subsection{Descrição das instâncias}
+\label{subSecInstancias}
+
+Foram usadas todas as 96 instâncias do \textit{benchmark} de Hosseinmardi e Farvaresh \cite{mendeley2021}. O nome indica o número de vértices e a densidade (V0100\_d20 tem 100 vértices e densidade 0,20). O grupo \textit{Existing Instances} tem 41 instâncias da literatura, com $|V| \in \{30, 50, 70, 100, 120, 150, 200\}$ e de 44 a 13.930 arestas, cujos resultados estão na Tabela S1 de \cite{hosseinmardi2023}, que traz também o ótimo provado de 37 delas. O grupo \textit{New Large Scale Instances} tem 54 instâncias propostas pelos autores, com $|V|$ de 300 a 1.000 (de 100 em 100) e 2.000 e de 2.243 a 1.399.300 arestas, com resultados na Tabela S2. As densidades são 0,05, 0,10, 0,20, 0,30, 0,50 e 0,70 (sem a densidade 0,05 para 30 vértices). A instância \textit{Arasbaran Real Case}, com 999 vértices e 2.143 arestas, modela uma floresta real e não tem valor de referência. No arquivo V2000\_d70 foi encontrado um defeito: a partir da aresta 1.000.000, o identificador da aresta aparece colado ao primeiro vértice; como os identificadores são sequenciais, a leitura foi adaptada e as 1.399.300 arestas passaram a ser lidas.
+
+\subsection{Ambiente computacional e parâmetros}
+\label{subSecAmbiente}
+
+{\sloppy
+Os algoritmos foram implementados em C++17 e compilados com o g++ 16.1.0 (MSYS2/MinGW-w64) com otimização \texttt{-O2}, e executados em um computador com processador AMD Ryzen 7 7735HS, 5,7 GB de RAM e Windows 11; a compilação com \texttt{make} e a execução também foram testadas no Ubuntu 26.04. O gerador de números aleatórios é o \textit{Mersenne Twister} (\texttt{std::mt19937}), com semente gerada uma única vez a partir da data e hora e impressa na tela, podendo ser informada com \texttt{--seed} para repetir um teste. O tempo medido não inclui a leitura da instância.\par}
+
+No guloso randomizado foram usados $\alpha \in \{0{,}05;\ 0{,}15;\ 0{,}30\}$ com 30 construções por execução; os valores são baixos porque o ganho dos candidatos varia pouco em boa parte da construção, e um $\alpha$ alto a torna quase aleatória. No reativo foram usados $A = \{0{,}05;\ 0{,}10;\ 0{,}15;\ 0{,}20;\ 0{,}25;\ 0{,}30;\ 0{,}40;\ 0{,}50\}$, 300 construções, blocos de 30 iterações e $\delta = 10$. Cada algoritmo foi executado 10 vezes para cada instância e cada valor de $\alpha$, com sementes diferentes, totalizando 4.800 execuções.
+
+\subsection{Verificação da implementação}
+\label{subSecVerificacao}
+
+\textbf{Verificador.} Implementado separadamente dos algoritmos, recebe o grafo, as arestas da solução e o número de folhas reportado e confere se a solução tem $|V|-1$ arestas, se cada aresta liga dois vértices distintos e existentes, se não há arestas repetidas, se cada aresta existe em $G$ e se nenhuma aresta fecha um ciclo, o que é testado com uma estrutura de conjuntos disjuntos (\textit{union-find}). Em seguida, confere se todos os vértices estão no mesmo componente, recalcula as folhas contando os vértices de grau 1 e compara com o valor reportado. O verificador é chamado ao final de toda execução e também pode ser executado sozinho. A Tabela \ref{tabTestesVerif} mostra os casos de teste construídos para a instância P2, cada um violando uma única condição. Além disso, as 4.800 árvores dos experimentos foram conferidas por um segundo verificador, escrito de forma independente em Python, que confirmou todas.
+
+\begin{table}[!htb]
+\centering
+\caption{Casos de teste do verificador na instância P2}
+\label{tabTestesVerif}
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Caso de teste} & \textbf{Resultado do verificador} \\ \hline
+Árvore válida com 4 folhas, valor reportado 4 & Aprovada \\ \hline
+Mesma árvore, valor reportado 5 & Reprovada: valor reportado difere do recalculado (4) \\ \hline
+Aresta $\{5,7\}$, que não existe em $G$ & Reprovada: aresta $\{5,7\}$ não existe no grafo \\ \hline
+Aresta $\{2,4\}$ repetida & Reprovada: aresta repetida $\{2,4\}$ \\ \hline
+Ciclo $2$--$4$--$5$ (vértice 6 isolado) & Reprovada: aresta $\{2,5\}$ fecha um ciclo \\ \hline
+Apenas 5 arestas / 7 arestas & Reprovada: a solução deveria ter 6 arestas \\ \hline
+\end{tabular}}
+\end{table}
+
+\textbf{Instâncias pequenas.} Foram construídas quatro instâncias cujo ótimo foi obtido à mão pela equivalência com o conjunto dominante conexo mínimo $D^*$ (ótimo $= |V| - |D^*|$) e conferido por um programa de força bruta. \textbf{P1} (grade $3\times 3$): nenhum par de vértices adjacentes domina a grade e a linha central $\{4,5,6\}$ domina, logo o ótimo é $9 - 3 = 6$. \textbf{P2} (Figura \ref{fig:p2}): o grau máximo é 4, então nenhum vértice sozinho domina, e o par adjacente $\{3,4\}$ domina, logo o ótimo é $7 - 2 = 5$. \textbf{P3} ($|V|=8$, $|E|=12$): nenhum par adjacente domina e $\{2,3,4\}$ é conexo e dominante, logo o ótimo é $8 - 3 = 5$. \textbf{P4} (grafo de Petersen, 3-regular): numa árvore, as folhas são $2 + \sum_{v\ \text{interno}} (\delta_T(v) - 2) \le 2 + k$, com $k$ vértices internos; como as folhas são $10 - k$, tem-se $k \ge 4$ e no máximo 6 folhas, valor atingido. Os randomizados e o reativo encontraram o ótimo nas quatro instâncias; o guloso encontrou o ótimo em P1 e P4, mas obteve 4 folhas em P2 e P3, construídas como armadilhas para o critério guloso.
+
+\textbf{Execução passo a passo do guloso.} A Tabela \ref{tabPassoAPasso} mostra o guloso na instância P2 (opção \texttt{--passos} do programa). A raiz é o vértice 2, de maior grau. Após sua expansão, os vértices 1 e 4 empatam com ganho 1 (ambos só cobrem o vértice 3) e o desempate escolhe o 4, de maior grau. Em seguida, o 3 é o único candidato e cobre o vértice 7, resultando na árvore da Figura \ref{fig:p2}(b), com 4 folhas. O erro está na primeira decisão: começando pelo vértice 2, são inevitáveis três expansões, enquanto o ótimo precisa de duas.
+
+\begin{table}[!htb]
+\centering
+\caption{Execução passo a passo do algoritmo guloso na instância P2}
+\label{tabPassoAPasso}
+{\footnotesize
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\textbf{Passo} & \textbf{Candidatos (vértice: ganho)} & \textbf{Escolhido} & \textbf{Entram na árvore} & \textbf{Ainda fora} \\ \hline
+0 & raiz: maior grau & 2 & 2 & 1, 3, 4, 5, 6, 7 \\ \hline
+1 & 2: 4 & 2 & 1, 4, 5, 6 & 3, 7 \\ \hline
+2 & 1: 1;\ 4: 1 (empate) & 4 & 3 & 7 \\ \hline
+3 & 3: 1 & 3 & 7 & -- \\ \hline
+\end{tabular}}
+\end{table}
+
+Todas as soluções usadas nas tabelas da Seção \ref{subSecResultados} foram aprovadas pelo verificador.
+
+\subsection{Resultados obtidos}
+\label{subSecResultados}
+
+As Tabelas \ref{tabDesvioMelhor} e \ref{tabDesvioMedia} apresentam os desvios percentuais da melhor solução e da média das melhores soluções das 10 execuções em relação à coluna \textit{Max} do algoritmo genético MGA de \cite{hosseinmardi2023}. Como o problema é de maximização, o desvio de um valor $z$ é $(\mathit{Max} - z)/\mathit{Max} \times 100\%$: positivo indica uma solução pior que a referência e negativo, uma solução com mais folhas. A Tabela \ref{tabTempos} traz o tempo médio de execução. O número de folhas de cada execução está no repositório do trabalho.
+
+Os desvios negativos foram investigados com cuidado: as soluções foram aprovadas pelos dois verificadores e, nas 37 instâncias com ótimo provado em \cite{hosseinmardi2023}, \textbf{nenhum} algoritmo ultrapassou o ótimo, que o próprio MGA atinge em apenas 24 delas. Em V0070\_d10, por exemplo, o ótimo é 57, o MGA obteve 55 e o reativo obteve 57. Os desvios negativos indicam, portanto, que o valor \textit{Max} publicado não é ótimo nessas instâncias.
+
+\input{tabelas/desvio_melhor}
+
+\input{tabelas/desvio_media}
+
+\input{tabelas/tempos}
+
+Na Tabela \ref{tabDesvioMelhor}, o reativo obteve o menor desvio médio ($-0{,}65\%$) e a melhor solução entre os cinco algoritmos em 94 das 96 instâncias, perdendo por uma folha apenas em V0600\_d30 e V0800\_d50 para o randomizado com $\alpha = 0{,}15$. O reativo igualou ou superou a literatura em todas as 95 instâncias com referência (superou em 57) e atingiu o ótimo provado em 32 das 37 instâncias em que ele é conhecido. Entre os randomizados, $\alpha = 0{,}05$ e $\alpha = 0{,}15$ ficaram próximos ($-0{,}52\%$ e $-0{,}56\%$) e superaram $\alpha = 0{,}30$ ($-0{,}46\%$): um pouco de aleatoriedade ajuda, mas aleatoriedade demais prejudica a construção. O guloso teve o pior desempenho ($-0{,}07\%$) e ficou abaixo da literatura em 8 instâncias, sete delas com até 120 vértices; entre os demais, só o randomizado com $\alpha = 0{,}15$ ficou abaixo, em V0070\_d05 (41 folhas contra 42). Na Tabela \ref{tabDesvioMedia} a ordem se mantém, e a diferença entre média e melhor valor mostra a estabilidade de cada método: no reativo a média ($-0{,}58\%$) fica próxima do melhor valor, enquanto no randomizado com $\alpha = 0{,}30$ ela cai para $-0{,}26\%$.
+
+O tamanho e a densidade influenciam os resultados. Nas instâncias com até 120 vértices o guloso tem desvio médio positivo em todos os grupos, pois um único erro já custa uma fração relevante das folhas; nas maiores, todos os algoritmos superam o MGA, mas a vantagem do reativo cai de $-1{,}04\%$ com 300 vértices para $-0{,}29\%$ com 2.000. A densidade é o fator mais importante: nos grafos esparsos a escolha da espinha dorsal faz grande diferença, e o desvio médio do reativo é de $-1{,}78\%$ com densidade 0,05 e $-1{,}40\%$ com 0,10, contra $-0{,}07\%$ e $-0{,}39\%$ do guloso; nos grafos densos (0,50 e 0,70), poucos vértices dominam o grafo e todos os algoritmos encontram praticamente a mesma solução, com desvios entre $-0{,}03\%$ e $0{,}09\%$.
+
+Quanto ao tempo (Tabela \ref{tabTempos}), o guloso leva no máximo 3 milissegundos e o reativo, cerca de 0,8 segundo na maior instância (V2000\_d70, com 1,4 milhão de arestas). O tempo cresce com o número de construções: o randomizado (30 construções) custa cerca de 20 vezes o guloso, e o reativo (300 construções), cerca de 10 vezes o randomizado. O MGA de \cite{hosseinmardi2023} relata tempos de dezenas a milhares de segundos nas instâncias grandes, em outro computador. Na instância Arasbaran Real Case, sem referência, o reativo obteve 683 folhas, os randomizados obtiveram de 680 a 682 e o guloso, 672.
+
+%=======================================================
+%           U S O   D E   I N T E L I G Ê N C I A   A R T I F I C I A L
+%=======================================================
+\section{Uso de ferramentas de inteligência artificial}
+\label{secIA}
+
+O grupo utilizou o Claude Code, assistente de programação da Anthropic, na etapa final do trabalho, para remover os comentários e padronizar a indentação do código, investigar e corrigir a leitura da instância V2000\_d70, executar os experimentos e gerar as tabelas, testar a compilação no Linux, organizar o histórico do repositório e redigir uma versão inicial deste relatório. A corretude foi verificada com o verificador implementado e um segundo verificador independente, com os ótimos das instâncias pequenas e da coluna \textit{opt.} de \cite{hosseinmardi2023}, nenhum deles ultrapassado, e comparando a saída do programa antes e depois da remoção dos comentários. O grupo revisou o código e o texto e é responsável por todo o conteúdo entregue.
+
+%=======================================================
+%                 C O N C L U S Õ E S
+%=======================================================
+\section{Conclusões}
+\label{secConclusoes}
+
+Neste trabalho, o problema da árvore geradora com máximo de folhas foi modelado em grafos e resolvido por três algoritmos construtivos baseados na expansão de vértices, validados com um verificador independente, instâncias pequenas de ótimo conhecido e um programa de força bruta. Nas 96 instâncias do \textit{benchmark}, o reativo foi o melhor: obteve a melhor solução em 94 instâncias, igualou ou superou a literatura em todas as instâncias com referência e atingiu o ótimo provado em 32 de 37 casos, em menos de um segundo. O guloso, muito rápido, é sensível a armadilhas como as instâncias P2 e P3, e os maiores ganhos dos métodos randomizados ocorreram nos grafos esparsos.
+
+Como trabalhos futuros, sugere-se acrescentar uma busca local após a construção, trocando um vértice interno por uma folha quando o conjunto de vértices internos continuar conexo e dominante. As principais dificuldades foram o defeito no arquivo da maior instância, que fazia cerca de 400 mil arestas serem ignoradas sem erro aparente, e a interpretação dos desvios negativos em relação à literatura, que exigiu a comparação com os ótimos provados.
+
+%=======================================================
+%             R E F E R Ê N C I A S
+%=======================================================
+\bibliographystyle{plain}
+\bibliography{bibliografia}
+
+\end{document}
