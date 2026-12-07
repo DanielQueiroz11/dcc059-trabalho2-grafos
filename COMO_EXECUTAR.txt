@@ -1,0 +1,65 @@
+DCC059 - Teoria dos Grafos - Trabalho 2
+Tema A: Arvore geradora com maximo de folhas
+==========================================================
+
+COMPILAR (Linux, g++ com C++17)
+    make
+Gera dois executaveis:
+    ./mlst   -> programa principal (algoritmos e verificador)
+    ./exato  -> forca bruta usada so para conferir instancias pequenas (n <= 25)
+
+FORMATO DAS INSTANCIAS
+    O mesmo do benchmark de Hosseinmardi e Farvaresh (Mendeley Data):
+        V: <n>
+        E: <m>
+        Edge_Id Vi Vj
+        e1 <u> <v>
+        ...
+    Vertices numerados de 1 a n.
+
+EXECUTAR CADA ALGORITMO
+    Guloso:
+        ./mlst guloso <instancia>
+        ./mlst guloso <instancia> --passos        (mostra a execucao passo a passo)
+
+    Guloso randomizado (alpha e numero de iteracoes como parametros):
+        ./mlst randomizado <instancia> --alpha 0.15 --iter 30
+
+    Guloso randomizado reativo (alphas, iteracoes e tamanho do bloco como parametros):
+        ./mlst reativo <instancia> --alphas 0.05,0.10,0.15,0.20,0.25,0.30,0.40,0.50 \
+                                   --iter 300 --bloco 30
+        (--delta D muda o expoente da atualizacao das probabilidades; padrao 10)
+
+    Verificador de solucoes (independente dos algoritmos):
+        ./mlst verificar <instancia> <arquivo_solucao> <valor_reportado>
+
+OPCOES COMUNS
+    --seed S          usa a semente S (para repetir um teste). Sem --seed, a semente
+                      e gerada uma unica vez a partir da data/hora e impressa na tela.
+    --csv arquivo     arquivo CSV onde e acrescentada uma linha por execucao
+                      (padrao: resultados.csv)
+    --saida arquivo   grava a arvore encontrada: lista de vertices e depois uma aresta
+                      "u v" por linha. O conteudo pode ser colado direto em
+                      https://csacademy.com/app/graph_editor/
+
+    Toda execucao passa a solucao pelo verificador; o resultado aparece na tela e na
+    coluna "verificador" do CSV.
+
+EXEMPLOS
+    ./mlst guloso instancias/pequenas/P2_armadilha7.txt --passos
+    ./mlst randomizado instancias/pequenas/P2_armadilha7.txt --alpha 0.15 --iter 30 --seed 42 --saida sol.txt
+    ./mlst verificar instancias/pequenas/P2_armadilha7.txt sol.txt 5
+    ./exato instancias/pequenas/P2_armadilha7.txt
+
+EXPERIMENTOS COMPLETOS
+    scripts/rodar_experimentos.sh instancias/Existing_Instances instancias/New_Large_Scale_Instances
+        10 execucoes por instancia: guloso, randomizado com 3 alphas (30 iteracoes)
+        e reativo (300 iteracoes, blocos de 30). Resultados em resultados/resultados.csv.
+    python3 scripts/gerar_tabelas.py resultados/resultados.csv referencias.csv
+        Gera as tabelas de valores, desvios percentuais e tempos (CSV e linhas LaTeX)
+        em resultados/tabelas/.
+
+CSV DE RESULTADOS (colunas)
+    data_hora, instancia, n, m, densidade, algoritmo, alpha, alphas_reativo, iteracoes,
+    bloco, semente, tempo_s, folhas, media_iteracoes, melhor_alpha, iteracao_melhor,
+    verificador
