@@ -7,7 +7,7 @@
 
 class Grafo {
 public:
-    explicit Grafo(int n = 0);
+    Grafo(int n = 0);
 
     static Grafo lerArquivo(const std::string& caminho);
 

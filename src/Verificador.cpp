@@ -8,7 +8,7 @@ namespace {
 
 class ConjuntosDisjuntos {
 public:
-    explicit ConjuntosDisjuntos(int n) : pai_(n) { std::iota(pai_.begin(), pai_.end(), 0); }
+    ConjuntosDisjuntos(int n) : pai_(n) { std::iota(pai_.begin(), pai_.end(), 0); }
     int achar(int x) {
         while (pai_[x] != x) {
             pai_[x] = pai_[pai_[x]];
