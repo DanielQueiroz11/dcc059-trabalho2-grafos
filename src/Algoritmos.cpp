@@ -9,7 +9,7 @@ namespace {
 
 class Construcao {
 public:
-    explicit Construcao(const Grafo& g)
+    Construcao(const Grafo& g)
         : g_(g),
           n_(g.numVertices()),
           naArvore_(n_, 0),
