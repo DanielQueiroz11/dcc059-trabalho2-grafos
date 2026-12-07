@@ -1,0 +1,10 @@
+build/
+mlst
+exato
+*.exe
+resultados/solucoes/
+resultados/log_experimentos.txt
+instancias/Existing_Instances/
+instancias/New_Large_Scale_Instances/
+instancias/Arasbaran_Real_Case/
+instancias/Metadata.txt
