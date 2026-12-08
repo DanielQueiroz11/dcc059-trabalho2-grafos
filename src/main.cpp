@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <ctime>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <random>
 #include <sstream>
@@ -73,7 +74,7 @@ Parametros lerParametros(int argc, char** argv) {
     }
     for (; i < argc; ++i) {
         std::string a = argv[i];
-        auto proximo = [&]() -> std::string {
+        std::function<std::string()> proximo = [&]() -> std::string {
             if (i + 1 >= argc) {
                 std::fprintf(stderr, "Faltou o valor de %s\n", a.c_str());
                 std::exit(1);
@@ -205,7 +206,7 @@ int main(int argc, char** argv) {
         if (p.algoritmo != "guloso") std::printf("Semente: %llu\n", p.semente);
 
         ResultadoAlgoritmo r;
-        auto inicio = std::chrono::steady_clock::now();
+        std::chrono::steady_clock::time_point inicio = std::chrono::steady_clock::now();
         if (p.algoritmo == "guloso") {
             r = gulosoDeterministico(g, p.passos);
         } else if (p.algoritmo == "randomizado") {
@@ -216,7 +217,7 @@ int main(int argc, char** argv) {
                         juntarAlphas(p.alphas).c_str(), p.iteracoes, p.bloco, p.delta);
             r = gulosoReativo(g, p.alphas, p.iteracoes, p.bloco, rng, p.delta);
         }
-        auto fim = std::chrono::steady_clock::now();
+        std::chrono::steady_clock::time_point fim = std::chrono::steady_clock::now();
         double segundos = std::chrono::duration<double>(fim - inicio).count();
 
         ResultadoVerificacao ver = verificarSolucao(g, r.melhor.arestas, r.melhor.folhas);
