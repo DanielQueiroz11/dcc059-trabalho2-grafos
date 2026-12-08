@@ -69,10 +69,11 @@
         \vspace{6.0cm}
 }
 \author{
-    Nome do Aluno 1 - Matrícula: \\
-    Nome do Aluno 2 - Matrícula: \\
-    Nome do Aluno 3 - Matrícula: \\
-    Nome do Aluno 4 - Matrícula: \\
+    Gustavo Henrique Baldutti da Silva - Matrícula: 202165566c \\
+    Daniel da Silva Queiroz - Matrícula: 202076019 \\
+    Danrley Gonçalves Dias - Matrícula: 202335005 \\
+    Gustavo dos Santos Borges - Matrícula: 202465156AB \\
+    Angélica Mendes Coutinho - Matrícula: 202665006A \\
 }
 \date{Dezembro de 2026}
 
@@ -92,7 +93,7 @@
 
 O presente relatório tem como objetivo descrever o desenvolvimento e a avaliação de algoritmos heurísticos para o problema da Árvore Geradora com Máximo de Folhas (\textit{Maximum Leaf Spanning Tree}, MLST): dado um grafo conexo, encontrar uma árvore geradora com o maior número possível de vértices de grau 1. Uma aplicação típica é o projeto de redes de sensores para a detecção de incêndios florestais, em que os vértices internos da árvore formam a espinha dorsal da rede \cite{hosseinmardi2023}.
 
-Diferentemente da árvore geradora mínima, resolvida em tempo polinomial pelos algoritmos de Prim e Kruskal, o MLST é NP-difícil \cite{garey1979}. Por isso, foram desenvolvidos três algoritmos construtivos: um algoritmo guloso, um guloso randomizado e um guloso randomizado reativo, que foram avaliados sobre as 96 instâncias do \textit{benchmark} de Hosseinmardi e Farvaresh \cite{mendeley2021}, e os resultados foram comparados com os apresentados em \cite{hosseinmardi2023}.
+Ao contrário do problema da árvore geradora mínima, que pode ser resolvido em tempo polinomial pelos algoritmos de Prim e Kruskal, maximizar o número de folhas em uma árvore geradora é um problema NP-difícil \cite{garey1979,hosseinmardi2023}. Por isso, foram desenvolvidos três algoritmos construtivos: um algoritmo guloso, um guloso randomizado e um guloso randomizado reativo, que foram avaliados sobre as 96 instâncias do \textit{benchmark} de Hosseinmardi e Farvaresh \cite{mendeley2021}, e os resultados foram comparados com os apresentados em \cite{hosseinmardi2023}.
 
 O restante do trabalho está assim estruturado: na Seção \ref{secProblema} o problema é descrito formalmente através de um modelo em grafos; a Seção \ref{secAlgoritmos} descreve as abordagens propostas para o problema, enquanto a Seção \ref{secResultados} apresenta os experimentos computacionais, onde se descreve o design dos experimentos, o conjunto de instâncias (\textit{benchmarks}), os testes de verificação da implementação e a análise comparativa dos resultados dos algoritmos desenvolvidos; a Seção \ref{secIA} descreve o uso de ferramentas de inteligência artificial; por fim, a Seção \ref{secConclusoes} traz as conclusões do trabalho e propostas de trabalhos futuros.
 
@@ -329,7 +330,7 @@ Quanto ao tempo (Tabela \ref{tabTempos}), o guloso leva no máximo 3 milissegund
 \section{Uso de ferramentas de inteligência artificial}
 \label{secIA}
 
-O grupo utilizou o Claude Code, assistente de programação da Anthropic, na etapa final do trabalho, para remover os comentários e padronizar a indentação do código, investigar e corrigir a leitura da instância V2000\_d70, executar os experimentos e gerar as tabelas, testar a compilação no Linux, organizar o histórico do repositório e redigir uma versão inicial deste relatório. A corretude foi verificada com o verificador implementado e um segundo verificador independente, com os ótimos das instâncias pequenas e da coluna \textit{opt.} de \cite{hosseinmardi2023}, nenhum deles ultrapassado, e comparando a saída do programa antes e depois da remoção dos comentários. O grupo revisou o código e o texto e é responsável por todo o conteúdo entregue.
+O grupo utilizou o Claude Code, assistente de programação da Anthropic, na etapa final do trabalho para investigar e corrigir a leitura da instância V2000\_d70, executar os experimentos e auxiliar na elaboração deste relatório. Scripts em Python foram utilizados para gerar as tabelas e consolidar os resultados, e o Overleaf foi utilizado para editar e formatar o documento conforme o modelo do trabalho. As 4.800 soluções dos experimentos foram aprovadas pelo verificador implementado e por um segundo verificador independente. Os resultados das instâncias pequenas foram comparados com seus ótimos conhecidos e, nos casos com ótimo provado na literatura, nenhuma solução excedeu esse valor. O grupo revisou o código e o texto e é responsável por todo o conteúdo entregue.
 
 %=======================================================
 %                 C O N C L U S Õ E S
